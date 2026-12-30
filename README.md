@@ -2,111 +2,181 @@
 
 # Bashfuscator
 
-[Documentation](https://bashfuscator.readthedocs.io/en/latest/index.html)
+[📖 Documentation](https://bashfuscator.readthedocs.io/en/latest/index.html)
 
 ## What is Bashfuscator?
 
-Bashfuscator is a modular and extendable Bash obfuscation framework written in Python 3. It provides numerous different ways of making Bash one-liners or scripts much more difficult to understand. It accomplishes this by generating convoluted, randomized Bash code that at runtime evaluates to the original input and executes it. Bashfuscator makes generating highly obfuscated Bash commands and scripts easy, both from the command line and as a Python library.
+Bashfuscator is a modular and extendable Bash obfuscation framework written in Python 3. It provides numerous ways of making Bash one-liners or scripts much more difficult to understand. It does this by generating convoluted, randomized Bash code that, at runtime, evaluates to the original input and executes it.
 
-The purpose of this project is to give Red Team the ability to bypass static detections on a Linux system, and the knowledge and tools to write better Bash obfuscation techniques.
+The purpose of this project is to give **Red Teams** the ability to bypass static detections on Linux systems, along with the knowledge and tools to write better Bash obfuscation techniques. It was also built with **Blue Teams** in mind — the framework can generate thousands of unique obfuscated scripts or commands to help build and test detections for Bash obfuscation.
 
-This framework was also developed with Blue Team in mind. With this framework, Blue Team can easily generate thousands of unique obfuscated scripts or commands to help create and test detections of Bash obfuscation.
+### Media / Slides
 
-### Media/slides
+- [BSides Charm talk](https://www.youtube.com/watch?v=zef422NDmpo)
 
-This is a list of all the media (i.e. youtube videos) or links to slides about Bashfuscator.
+### Payload Support
 
-- [Bsides Charm](https://www.youtube.com/watch?v=zef422NDmpo)
+Bashfuscator is built around GNU-style utilities, so while it may run on other UNIX systems, generated payloads are only guaranteed to work on **GNU/Linux systems with Bash 4.0 or newer**. BSD-style payload support may be added in the future.
 
-### Payload support
-
-Though Bashfuscator does work on UNIX systems, many of the payloads it generates will not. This is because most UNIX systems use BSD style utilities, and Bashfuscator was built to work with GNU style utilities. In the future BSD payload support may be added, but for now payloads generated with Bashfuscator should work on GNU Linux systems with Bash 4.0 or newer.
+---
 
 ## Installation & Requirements
 
-Bashfuscator requires Python 3.6+.
+Bashfuscator requires **Python 3.6+**.
 
-On a Debian-based distro, run this command to install dependencies:
+> ⚠️ **Note on Python versions:** The legacy `setup.py install` path relies on `pkg_resources`, which breaks on Python **3.12+** unless `setuptools` is upgraded first. See [Method 2](#method-2--modern-pip-install-recommended-for-python-312) or [Troubleshooting](#troubleshooting) below.
 
-`sudo apt-get update && sudo apt-get install python3 python3-pip python3-argcomplete xclip`
+### System Dependencies
 
-On a RHEL-based distro, run this command to install dependencies:
+**Debian-based** (Kali, Ubuntu, Debian, …):
 
-`sudo dnf update && sudo dnf install python3 python3-pip python3-argcomplete xclip`
+```bash
+sudo apt-get update && sudo apt-get install -y python3 python3-pip python3-argcomplete xclip
+```
 
-Then, run these commands to clone and install Bashfuscator:
+**RHEL-based** (Fedora, CentOS, Rocky, …):
+
+```bash
+sudo dnf update && sudo dnf install -y python3 python3-pip python3-argcomplete xclip
+```
+
+Only Debian- and RHEL-based distros are officially supported.
+
+### Installation Methods
+
+Pick **one** method below depending on your environment.
+
+#### Method 1 — Classic install (Python ≤ 3.11)
 
 ```bash
 git clone https://github.com/Bashfuscator/Bashfuscator
 cd Bashfuscator
+
+pip3 install setuptools==65
 python3 setup.py install --user
 ```
 
-Only Debian and RHEL based distros are supported. Bashfuscator has been tested working on some UNIX systems, but is not supported on those systems.
+Make sure `~/.local/bin` is on your `PATH`:
+
+```bash
+export PATH="$HOME/.local/bin:$PATH"
+bashfuscator --help
+```
+
+#### Method 2 — Modern pip install (recommended for Python 3.12+)
+
+```bash
+git clone https://github.com/Bashfuscator/Bashfuscator
+cd Bashfuscator
+
+python3 -m pip install --upgrade pip setuptools wheel
+python3 -m pip install .
+```
+
+```bash
+bashfuscator --help
+# or, if the console script isn't on PATH:
+python3 -m bashfuscator --help
+```
+
+#### Method 3 — Installing inside a `pyenv` / `venv`
+
+Do **not** use `--user` inside an active virtual environment:
+
+```bash
+pyenv activate your-env      # or: source venv/bin/activate
+
+python3 -m pip install --upgrade pip setuptools wheel
+cd Bashfuscator
+python3 -m pip install .
+```
+
+```bash
+which bashfuscator
+bashfuscator --help
+```
+
+#### Method 4 — No-install fallback
+
+Run directly without installing, by prepending the project root to `PYTHONPATH`:
+
+```bash
+cd Bashfuscator
+PYTHONPATH="$PWD" python3 bashfuscator/bin/bashfuscator --help
+```
+
+> ⚠️ Don't run `bashfuscator/bin/bashfuscator` directly from inside `bin/` — Python sets `sys.path[0]` to `bin/`, which doesn't contain the `bashfuscator` package, causing `ModuleNotFoundError`.
+
+### Troubleshooting
+
+| Error | Cause | Fix |
+|---|---|---|
+| `AttributeError: module 'pkgutil' has no attribute 'ImpImporter'` | `setuptools < 66.1` on Python 3.12+ | `python3 -m pip install --upgrade pip setuptools wheel`, then `python3 -m pip install .` (Method 2) |
+| `ERROR: Can not perform a '--user' install...` | Running `pip install --user` inside a venv | Drop `--user` → `python3 -m pip install .` (Method 3) |
+| `ModuleNotFoundError: No module named 'bashfuscator'` | Running the script without installing, or from inside `bin/` | Install via Method 1–3, or use `PYTHONPATH="$PWD"` (Method 4) |
+| `bashfuscator: command not found` | Console script directory not on `PATH` | `export PATH="$HOME/.local/bin:$PATH"` or the venv's `bin/` dir |
+| Build fails on Python 3.14 | Upstream build predates Python 3.14 | Use a Python 3.11 env: `pyenv virtualenv 3.11.9 bashfuscator && pyenv activate bashfuscator` |
+
+**Quick diagnostic:**
+
+```bash
+python3 -c "import bashfuscator; print(bashfuscator.__file__)"
+which bashfuscator
+```
+
+---
 
 ## Example Usage
 
-For simple usage, just pass the command you want to obfuscate with `-c`, or the script you want to obfuscate with `-f`.
+Pass the command to obfuscate with `-c`, or a script file with `-f`:
 
 ```bash
 $ bashfuscator -c "cat /etc/passwd"
 [+] Mutators used: Token/ForCode -> Command/Reverse
-[+] Payload:
-
-   ${@/l+Jau/+<b=k } p''"r"i""n$'t\u0066'  %s  "$(      ${*%%Frf\[4?T2   }  ${*##0\!j.G }   "r"'e'v <<< '   "} ~@{$"   ")  }  j@C`\7=-k#*{$   "}   ,@{$"  ; }  ;   } ,,*{$  "}]  }   ,*{$  "}   f9deh`\>6/J-F{\,vy//@{$" niOrw$   } QhwV#@{$ [NMpHySZ{$"  s%  "f"'"'"'4700u\n9600u\r'"'"'$p  {   ;  }  ~*{$  "}  48T`\PJc}\#@{$"   1#31  "}  ,@{$"   }  D$y?U%%*{$ 0#84  *$   }   Lv:sjb/@{$   2#05   }   ~@{$   2#4   }*!{$  }   OGdx7=um/X@RA{\eA/*{$ 1001#2   }   Scnw:i/@{$  } ~~*{$  11#4   "} O#uG{\HB%@{$"   11#7 "} ^^@{$"  011#2   "}   ~~@{$" 11#3 }  L[\h3m/@{$  "}   ~@{$" 11#2 }  6u1N.b!\b%%*{$   }   YCMI##@{$   31#5 "} ,@{$" 01#7  }  (\}\;]\//*{$ }   %#6j/?pg%m/*{$   001#2  "}  6IW]\p*n%@{$"   }  ^^@{$ 21#7  } !\=jy#@{$  }   tz}\k{\v1/?o:Sn@V/*{$  11#5   ni   niOrw  rof ;   "}   ,,@{$"  } MD`\!\]\P%%*{$   )  }@{$   a   }  ogt=y%*{$ "@$" /\   }   {\nZ2^##*{$    \   *$  c  }@{$  }   h;|Yeen{\/.8oAl-RY//@{$   p  *$  "}@{$"  t   }  zB(\R//*{$  } mX=XAFz_/9QKu//*{$  e   *$  s  } ~~*{$  d   }  ,*{$   }  2tgh%X-/L=a_r#f{\//*{$   w }  {\L8h=@*##@{$   "}   W9Zw##@{$"  (=NMpHySZ    ($"  la'"'"''"'"'"v"'"'"''"'"''"'"'541\'"'"'$  } &;@0#*{$ '   "${@}" "${@%%Ij\[N   }"    ${@~~  }   )"  ${!*} |   $@  $'b\u0061'''sh   ${*//J7\{=.QH   }  
-
 [+] Payload size: 1232 characters
 ```
 
-You can copy the obfuscated payload to your clipboard with `--clip`, or write it to a file with `-o`.
+Copy the payload straight to your clipboard with `--clip`, or write it to a file with `-o`.
 
-For more advanced usage, use the `--choose-mutators` flag, and specify exactly what obfuscation modules, or Mutators, you want to use in what order. Use also the `-s` argument to control the level of obfuscation used.
+For fine-grained control, use `--choose-mutators` to specify exactly which obfuscation modules to chain, and `-s` to set the obfuscation intensity level:
 
 ```bash
 bashfuscator -c "cat /etc/passwd" --choose-mutators token/special_char_only compress/bzip2 string/file_glob -s 1
-[+] Payload:
-
-"${@#b }"  "e"$'\166'"a""${@}"l "$(  ${!@}m''$'k\144'''ir -p '/tmp/wW'${*~~} ;$'\x70'"${@/AZ }"rin""tf  %s  'MxJDa0zkXG4CsclDKLmg9KW6vgcLDaMiJNkavKPNMxU0SJqlJfz5uqG4rOSimWr2A7L5pyqLPp5kGQZRdUE3xZNxAD4EN7HHDb44XmRpN2rHjdwxjotov9teuE8dAGxUAL'>  '/tmp/wW/?
-??';  prin${@#K. }tf %s  'wYg0iUjRoaGhoNMgYgAJNKSp+lMGkx6pgCGRhDDRGMNDTQA0ABoAAZDQIkhCkyPNIm1DTQeppjRDTTQ8D9oqA/1A9DjGhOu1W7/t4J4Tt4fE5+isX29eKzeMb8pJsPya93'  >  '/tmp/wW/???
-' "${@,, }"  &&${*}pri''\n${*,}tf %s 'RELKWCoKqqFP5VElVS5qmdRJQelAziQTBBM99bliyhIQN8VyrjiIrkd2LFQIrwLY2E9ZmiSYqay6JNmzeWAklyhFuph1mXQry8maqHmtSAKnNr17wQlIXl/ioKq4hMlx76' >'/tmp/wW/??
-
-';"${@,  }" $'\x70'rintf  %s 'clDkczJBNsB1gAOsW2tAFoIhpWtL3K/n68vYs4Pt+tD6+2X4FILnaFw4xaWlbbaJBKjbGLouOj30tcP4cQ6vVTp0H697aeleLe4ebnG95jynuNZvbd1qiTBDwAPVLTtCLx' >'/tmp/wW/?
-
-?' ;  ${*/~} p""${@##vl  }ri""n''tf %s  '  pr'"'"'i'"'"'$'"'"'n\x74'"'"'f %s  "$( prin${*//N/H  }tf  '"'"'QlpoOTFBWSZTWVyUng4AA3R/gH7z/+Bd/4AfwAAAD8AAAA9QA/7rm7NzircbE1wlCTBEamT1PKekxqYIA9TNQ' >'/tmp/wW/????'  "${@%\`  }"  ;p''r""i$'\x6e'''$'\164'"f" %s 'puxuZjSK09iokSwsERuYmYxzhEOARc1UjcKZy3zsiCqG5AdYHeQACRPKqVPIqkxaQnt/RMmoLKqCiypS0FLaFtirJFqQtbJLUVFoB/qUmEWVKxVFBYjHZcIAYlVRbkgWjh'  >'/tmp/wW/?
-
-
-'  ${*};"p"rin''$'\x74f' %s  'Gs02t3sw+yFjnPjcXLJSI5XTnNzNMjJnSm0ChZQfSiFbxj6xzTfngZC4YbPvaCS3jMXvYinGLUWVfmuXtJXX3dpu379mvDn917Pg7PaoCJm2877OGzLn0y3FtndddpDohg'>'/tmp/wW/?
-?
-' && "${@^^ }"  pr""intf  %s  'Q+kXS+VgQ9OklAYb+q+GYQQzi4xQDlAGRJBCQbaTSi1cpkRmZlhSkDjcknJUADEBeXJAIFIyESJmDEwQExXjV4+vkDaHY/iGnNFBTYfo7kDJIucUES5mATqrAJ/KIyv1UV'> '/tmp/wW/
-???'  ${*^}; ${!@}  "${@%%I  }"pri""n$'\x74f' %s '1w6xQDwURXSpvdUvYXckU4UJBclJ4OA'"'"'  |""b${*/t/\(  }a\se$'"'"'6\x34'"'"' -d| bu${*/\]%}nzi'"'"'p'"'"'${!@}2  -c)"  $@  |${@//Y^  } \ba\s"h"  ' >  '/tmp/wW/
-??
-' ${@%b  } ;  pr"i"\ntf  %s  'g8oZ91rJxesUWCIaWikkYQDim3Zw341vrli0kuGMuiZ2Q5IkkgyAAJFzgqiRWXergULhLMNTjchAQSXpRWQUgklCEQLxOyAMq71cGgKMzrWWKlrlllq1SXFNRqsRBZsKUE' >  '/tmp/wW/??
-?'"${@//Y  }" ;$'c\141t' '/tmp/wW'/????  ${*/m};"${@,,  }"  $'\162'\m '/tmp/wW'/????  &&${@^ }rmd\ir  '/tmp/wW'; ${@^^  }   )"  "${@}"  
-
-[+] Payload size: 2062 characters
 ```
 
-For more detailed usage and examples, please refer to the [documentation](https://bashfuscator.readthedocs.io/en/latest/Usage.html).
+To generate a lighter, single-layer payload with mangling disabled and a specific stub type:
+
+```bash
+./bashfuscator -c 'cat /etc/passwd' -s 1 -t 1 --no-mangling --layers 1
+```
+
+For full usage details and more examples, see the [documentation](https://bashfuscator.readthedocs.io/en/latest/Usage.html).
+
+---
 
 ## Extending the Framework
 
-Adding new obfuscation methods to the framework is simple, as Bashfuscator was built to be a modular and extendable framework. Bashfuscator's backend does all the heavy lifting so you can focus on writing robust obfuscation methods (documentation on adding modules coming soon).
+Bashfuscator was built to be modular and extendable. The framework's backend handles the heavy lifting, so adding a new obfuscation method mostly means writing the Mutator itself (dedicated docs on adding modules coming soon).
 
-## Authors and Contributers
+---
 
-- Andrew LeFevre ([capnspacehook](https://github.com/capnspacehook)): project lead and creator
-- Charity Barker ([cpbarker](https://github.com/cpbarker)): team member
-- Nathaniel Hatfield ([343iChurch](https://github.com/343iChurch)): writing the RotN Mutator
-- Elijah Barker ([elijah-barker](https://github.com/elijah-barker)): writing the Hex Hash, Folder and File Glob Mutators
-- Sam Kreischer: the awesome logo
+## Authors & Contributors
+
+- **Andrew LeFevre** ([capnspacehook](https://github.com/capnspacehook)) — project lead and creator
+- **Charity Barker** ([cpbarker](https://github.com/cpbarker)) — team member
+- **Nathaniel Hatfield** ([343iChurch](https://github.com/343iChurch)) — wrote the RotN Mutator
+- **Elijah Barker** ([elijah-barker](https://github.com/elijah-barker)) — wrote the Hex Hash, Folder, and File Glob Mutators
+- **Sam Kreischer** — the logo
 
 ## Credits
 
-- [danielbohannon](https://github.com/danielbohannon), whose excellent [Invoke-Obfuscation](https://github.com/danielbohannon/Invoke-Obfuscation) and [Invoke-DOSfuscation](https://github.com/danielbohannon/Invoke-DOSfuscation) projects gave [capnspacehook](https://github.com/capnspacehook) the idea to start writing Bashfuscator, and insight on how to write robust obfuscation methods.
-- [DissectMalware](https://github.com/DissectMalware), whose tweets on Bash obfuscation formed the backbone of some Mutators, and provided ideas for other obfuscation techniques.
-- [ConsciousHacker](https://github.com/ConsciousHacker), whose insight and advice has helped the team greatly.
-- Bash logo was originally  from https://github.com/odb/official-bash-logo.
+- [danielbohannon](https://github.com/danielbohannon), whose [Invoke-Obfuscation](https://github.com/danielbohannon/Invoke-Obfuscation) and [Invoke-DOSfuscation](https://github.com/danielbohannon/Invoke-DOSfuscation) inspired this project and informed its approach to writing robust obfuscation methods.
+- [DissectMalware](https://github.com/DissectMalware), whose research on Bash obfuscation shaped several Mutators.
+- [ConsciousHacker](https://github.com/ConsciousHacker), for insight and advice throughout development.
+- Bash logo originally from [odb/official-bash-logo](https://github.com/odb/official-bash-logo).
+
+---
 
 ## Disclaimer
 
-Bashfuscator was created for educational purposes *only*, use only on computers or networks you have explicit permission to do so. The Bashfuscator team is not responsible for any illegal or malicious acts preformed with this project.
+Bashfuscator was created for **educational purposes only**. Use it only on computers or networks you have explicit permission to test. The Bashfuscator team is not responsible for any illegal or malicious use of this project.
