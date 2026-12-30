@@ -1,3 +1,5 @@
+more help : [https://chat.deepseek.com/share/ttk9050vrz333zf5e3](https://chat.deepseek.com/share/ttk9050vrz333zf5e3)
+
 ![Bashfuscator logo](img/bashfuscator_logo.png)
 
 # Bashfuscator
